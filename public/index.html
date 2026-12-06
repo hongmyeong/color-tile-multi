@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-
 #flash{position:fixed;inset:0;z-index:27;pointer-events:none;background:#fff;animation:fl .5s ease-out forwards}
 @keyframes fin{from{opacity:0}to{opacity:1}}@keyframes fl{0%{opacity:var(--a,.7)}100%{opacity:0}}
 .quake{animation:qk .09s linear infinite}@keyframes qk{0%{transform:translateX(-5px)}50%{transform:translateX(5px)}100%{transform:translateX(-5px)}}
-#fx,#fog,#fog *,.fogb,#nite,#flash,#glass,#runners,#runners *,#love,#love *{pointer-events:none!important} /* 방해 효과가 클릭을 가로채지 않도록 */
+#fx,#fog,#fog *,.fogb,#nite,#flash,#glass,#runners,#runners *,#love,#love *,#wa,#wa *{pointer-events:none!important} /* 방해 효과가 클릭을 가로채지 않도록 */
 .ver{font-size:12px;font-weight:400;color:var(--mu);margin-left:2px;vertical-align:middle}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
 h1{text-align:center;margin:8px 0 12px}
@@ -49,7 +49,7 @@ button{cursor:pointer}button.p{background:var(--ac);border-color:var(--ac);color
 <div id="testbadge" class="hidden" style="text-align:center;margin-bottom:8px"><span style="background:#7a1f1f;color:#fff;border-radius:999px;padding:3px 12px;font-size:12px">🧪 테스트 모드 · 게임 중 F9 = 200점</span></div>
 
 <div id="v-lobby">
-  <h1>컬러 타일 멀티 <small class="ver">v34</small></h1>
+  <h1>컬러 타일 멀티 <small class="ver">v39</small></h1>
   <div class="card">
       <div class="row"><button class="p" id="create">방 생성</button><button id="quick">빠른 입장 (랜덤 매칭)</button></div>
     <div class="row"><input type="text" id="code" maxlength="4" placeholder="방 코드" style="width:110px;text-transform:uppercase"><button class="p" id="join">방 접속</button></div>
@@ -70,7 +70,7 @@ button{cursor:pointer}button.p{background:var(--ac);border-color:var(--ac);color
   <div class="card" id="settings">
     <b>⚙️ 방 설정</b>
     <div class="row"><label>색상 모드 <select id="cmode"><option value="1">모드 1</option><option value="2">모드 2</option></select></label></div>
-    <div class="row"><label>게임 모드 <select id="gmode"><option value="normal">일반</option><option value="survival">서바이벌</option><option value="combo">콤보</option></select></label></div>
+    <div class="row"><label>게임 모드 <select id="gmode"><option value="normal">일반</option><option value="survival">서바이벌</option></select></label></div>
     <div class="mu" id="gdesc"></div>
     <div class="row" id="swatch"></div>
     <div class="row"><label><input type="checkbox" id="force"> 강제 시작 (준비 무시)</label></div>
@@ -84,7 +84,7 @@ button{cursor:pointer}button.p{background:var(--ac);border-color:var(--ac);color
 </div>
 
 <div id="v-game" class="hidden">
-  <div class="top"><span id="time">Time: 120</span><span id="combo" class="hidden"></span><span id="score">Score: 0</span></div>
+  <div class="top"><span id="time">Time: 120</span><span id="score">Score: 0</span></div>
     <div class="game"><div id="boardBox"><div id="board"></div></div>
   <div id="side" class="card"><b>점수판</b><div id="scores"></div></div></div>
 </div>
@@ -99,6 +99,7 @@ button{cursor:pointer}button.p{background:var(--ac);border-color:var(--ac);color
 <canvas id="fx" class="hidden" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25"></canvas><div id="fog" class="hidden"></div><div id="nite" class="hidden"></div><div id="flash" class="hidden"></div>
 <canvas id="glass" class="hidden" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25;transition:opacity .5s"></canvas><div id="runners" class="hidden" style="position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:24"></div>
 <div id="love" class="hidden" style="position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:24"></div>
+<div id="wa" class="hidden" style="position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:24"></div>
 <div id="cd" class="cdov hidden"><span id="cdn">3</span></div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/game.js"></script>
@@ -114,7 +115,7 @@ const hx=a=>"#"+a.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
 const LIGHT=.35,SHADE=.5; // 빛(왼쪽 위)·그림자(오른쪽 아래) 강도: 0이면 효과 없음
 const grad=h=>{const c=ch(h),lit=hx(c.map(v=>v+(255-v)*LIGHT)),sh=hx(c.map(v=>v+(v*v/255-v)*SHADE));return `linear-gradient(135deg,${lit} 0%,${h} 58%,${sh} 90%,${sh} 100%)`};
 const GR={};for(const m in PALS)GR[m]=PALS[m].map(grad);
-let mode=1,miss=0,perfect=false,cbm={},evs=[]; // miss: 연속으로 틀린 횟수, perfect: 만점(200점) 효과 재생 여부
+let mode=1,miss=0,perfect=false,evs=[]; // miss: 연속으로 틀린 횟수, perfect: 만점(200점) 효과 재생 여부
 const $=id=>document.getElementById(id), s=io();
 let room=null,view="lobby",board,endAt=0,tick,sc={};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -203,23 +204,21 @@ function click(y,x){
   render(rem.map(([j,i])=>[j,i,snap[j][i]]));
 }
 function renderScores(){
-  const gm=room.gmode,cm=p=>cbm[p.id]||{c:0,m:0};
-  const list=room.players.filter(p=>p.st==="playing").map(p=>({...p,score:sc[p.id]??p.score})).sort((a,b)=>gm==="combo"?(cm(b).m-cm(a).m||b.score-a.score):b.score-a.score);
-  $("scores").innerHTML=list.map(p=>`<div class="pl${p.id===s.id?" me":""}"><span>${esc(p.nick)}${gm==="combo"?` <small>🔥${cm(p).c} (최고 ${cm(p).m})</small>`:""}</span><span>${p.score}</span></div>`).join("");
+  const list=room.players.filter(p=>p.st==="playing").map(p=>({...p,score:sc[p.id]??p.score})).sort((a,b)=>b.score-a.score);
+  $("scores").innerHTML=list.map(p=>`<div class="pl${p.id===s.id?" me":""}"><span>${esc(p.nick)}</span><span>${p.score}</span></div>`).join("");
   $("score").textContent="Score: "+(sc[s.id]??0);
-  if(gm==="combo"){const c=cm({id:s.id});$("combo").textContent=`🔥 콤보 ${c.c} (최고 ${c.m})`}
 }
 s.on("countdown",({n})=>{
   $("cd").classList.remove("hidden");const e=$("cdn");e.textContent=n;e.style.animation="none";void e.offsetWidth;e.style.animation="";if(!playC("countdown"))tone(660,.12,"sine",.28);
 });
-const GDESC={normal:"점수가 높은 순으로 순위를 매겨요.",survival:"게임 중 90·60·30초가 남았을 때 방해 이벤트가 한 번씩 발생해요.",combo:"한 판에서 연속으로 깬 콤보가 가장 높은 순으로 순위를 매겨요. 틀리면 콤보가 초기화돼요."};
+const GDESC={normal:"점수가 높은 순으로 순위를 매겨요.",survival:"게임 중 90·60·30초가 남았을 때 방해 이벤트가 한 번씩 발생해요."};
 // ---------- 서바이벌 방해 이벤트 ----------
 const fxc=$("fx"),fctx=fxc.getContext("2d");let fxRaf=0,evT=[],mx=innerWidth/2,my=innerHeight/2;
 const moveNite=(x,y)=>{mx=x;my=y;const n=$("nite");n.style.setProperty("--mx",x+"px");n.style.setProperty("--my",y+"px")};
 addEventListener("mousemove",e=>moveNite(e.clientX,e.clientY));
 addEventListener("touchstart",e=>moveNite(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
 addEventListener("touchmove",e=>moveNite(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
-function stopFx(){evT.forEach(clearTimeout);evT=[];cancelAnimationFrame(fxRaf);fctx.clearRect(0,0,fxc.width,fxc.height);$("fog").innerHTML="";$("runners").innerHTML="";$("love").innerHTML="";cancelAnimationFrame(runRaf);["fx","fog","nite","flash","glass","runners","love"].forEach(i=>$(i).classList.add("hidden"));$("fog").innerHTML="";$("board").classList.remove("quake")}
+function stopFx(){waStop();evT.forEach(clearTimeout);evT=[];cancelAnimationFrame(fxRaf);fctx.clearRect(0,0,fxc.width,fxc.height);$("fog").innerHTML="";$("runners").innerHTML="";$("love").innerHTML="";cancelAnimationFrame(runRaf);["fx","fog","nite","flash","glass","runners","love"].forEach(i=>$(i).classList.add("hidden"));$("fog").innerHTML="";$("board").classList.remove("quake")}
 function sched(){evT.forEach(clearTimeout);evT=evs.map(e=>setTimeout(()=>runEvent(e.t,e.d),e.at))}
 function precip(kind,d){fxc.width=innerWidth;fxc.height=innerHeight;fxc.classList.remove("hidden");
   const snow=kind==="snow",P=[];for(let i=0;i<(snow?650:320);i++)P.push({x:Math.random()*fxc.width,y:Math.random()*fxc.height,r:snow?1.2+Math.random()*3.3:1+Math.random()*3,v:snow?10+Math.random()*13:20+Math.random()*10,w:snow?7+Math.random()*10:4});
@@ -266,7 +265,7 @@ function shotSnd(){if(!opt.sfx||playC("shot"))return;try{const c=AC(),t=c.curren
 // ---------- 사용자 지정 효과음 (public/sfx_이름.mp3 또는 .wav 가 있으면 합성음 대신 사용) ----------
 const CS={};
 async function loadSounds(){if(loadSounds.done)return;loadSounds.done=true;const c=AC();
-  for(const n of["shot","thunder","quake","wind","rain","boo","cheer","countdown","love"])for(const ext of["mp3","wav"]){
+  for(const n of["shot","thunder","quake","wind","rain","boo","cheer","countdown","love","wa"])for(const ext of["mp3","wav"]){
     try{const r=await fetch(`/sfx_${n}.${ext}`);if(!r.ok)continue;CS[n]=await c.decodeAudioData(await r.arrayBuffer());break}catch(e){}}}
 addEventListener("pointerdown",loadSounds,{once:true});
 const hasC=n=>!!CS[n];
@@ -294,6 +293,29 @@ function love(d){const box=$("love"),W=innerWidth,H=innerHeight;box.innerHTML=""
   const t=img(HA_SRC,HA_FB);t.style.cssText="position:absolute;left:50%;top:50%;width:min(70vw,480px);transform:translate(-50%,-50%)";box.appendChild(t);
   t.animate([{opacity:0,transform:"translate(-50%,-50%) scale(.85)"},{opacity:1,transform:"translate(-50%,-50%) scale(1)",offset:.25},{opacity:1,transform:"translate(-50%,-50%) scale(1)",offset:.9},{opacity:0,transform:"translate(-50%,-50%) scale(1)"}],{duration:d,easing:"ease-in-out",fill:"both"});
   setTimeout(()=>{box.classList.add("hidden");box.innerHTML=""},d+200)}
+// ---------- 와!샌즈!: 이미지가 아래에서 올라와 가운데에서 좌우반전 4번 → 페이지 강제 자동 스크롤 + 6초 반복 사운드 ----------
+// 이미지: public/wa.png, 소리: public/sfx_wa.mp3 (또는 .wav) 를 불러옴. 없으면 기본 그림/삐 소리로 대체
+function loopSnd(d){if(!opt.sfx)return;try{const c=AC(),t=c.currentTime,e=d/1000,g=c.createGain();g.gain.setValueAtTime(1,t);g.gain.setValueAtTime(1,t+e-.3);g.gain.linearRampToValueAtTime(.0001,t+e);g.connect(CS.wa?c.destination:sfxOut(c));
+  if(CS.wa){const src=c.createBufferSource();src.buffer=CS.wa;src.loop=true;src.connect(g);src.start(t);src.stop(t+e);return}
+  for(let i=0;i<e/.25;i++){const os=c.createOscillator(),k=c.createGain();os.type="square";os.frequency.value=i%2?330:262;k.gain.setValueAtTime(.12,t+i*.25);k.gain.exponentialRampToValueAtTime(.001,t+i*.25+.2);os.connect(k);k.connect(g);os.start(t+i*.25);os.stop(t+i*.25+.22)}}catch(x){}}
+let waLock=null;
+function waStop(){if(!waLock)return;cancelAnimationFrame(waLock.raf);removeEventListener("wheel",waLock.b);removeEventListener("touchmove",waLock.b);document.documentElement.style.overflow="";waLock.sp.remove();scrollTo(0,0);$("wa").innerHTML="";$("wa").classList.add("hidden");waLock=null}
+function waEvent(d){waStop();loopSnd(d);
+  const box=$("wa"),H=innerHeight,z=Math.min(innerWidth,H)*.6,im=new Image();
+  im.onerror=()=>{im.onerror=null;im.src=RUNNER_FALLBACK};im.src="/wa.png";
+  box.innerHTML="";box.classList.remove("hidden");im.style.cssText=`position:absolute;left:50%;top:50%;width:${z}px;height:auto;image-rendering:pixelated;will-change:transform`;box.appendChild(im);
+  // 0~1.5초 아래에서 올라옴 → 1.5~3.5초 가운데에서 0.5초마다 좌우반전(4번) → 이후 끝까지 가운데 유지, 마지막 0.3초에 사라짐
+  const off=H/2+z/2+20,k=(ms,y,sx,x)=>({offset:ms/d,transform:`translate(-50%,${y}) scaleX(${sx})`,...x});
+  im.animate([k(0,off+"px",1,{easing:"ease-out"}),k(1500,"-50%",1),k(1999,"-50%",1),k(2000,"-50%",-1),k(2499,"-50%",-1),k(2500,"-50%",1),k(2999,"-50%",1),k(3000,"-50%",-1),k(3499,"-50%",-1),k(3500,"-50%",1),
+    {offset:(d-300)/d,transform:"translate(-50%,-50%) scaleX(1)",opacity:1},{offset:1,transform:"translate(-50%,-50%) scaleX(1)",opacity:0}],{duration:d,fill:"both"});
+  // 강제 스크롤: 스크롤할 공간(투명 여백)을 만들고, 사용자 스크롤을 막은 채 3.5초부터 끝까지 위아래로 빠르게 반복해서 오르내린 뒤 맨 위로 돌아옴
+  const sp=document.createElement("div");sp.style.cssText=`height:${H*1.2}px;pointer-events:none`;document.body.appendChild(sp);
+  const b=e=>e.preventDefault();addEventListener("wheel",b,{passive:false});addEventListener("touchmove",b,{passive:false});document.documentElement.style.overflow="hidden";
+  const t0=performance.now(),s0=3500,max=H*.8,CYC=5; // 3.5~6초 동안 CYC번 빠르게 왕복(올렸다 내렸다)
+  const step=t=>{const e=t-t0;if(e>=d){waStop();return}
+    if(e>=s0){const u=(e-s0)/(d-s0);scrollTo(0,max*(.5-.5*Math.cos(2*Math.PI*CYC*u)))}
+    waLock.raf=requestAnimationFrame(step)};
+  waLock={raf:0,b,sp};waLock.raf=requestAnimationFrame(step)}
 function runEvent(t,d){
   if(t==="snow"){precip("snow",d);wind(d)}
   else if(t==="rain"){precip("rain",d);rainSnd(d)}
@@ -311,6 +333,7 @@ function runEvent(t,d){
     for(let i=0;i<5;i++)setTimeout(()=>crack(c,100+Math.random()*(g.width-200),100+Math.random()*(g.height-200),110+Math.random()*100),1200+i*200);
     setTimeout(()=>{g.style.opacity=0},d-500);setTimeout(()=>g.classList.add("hidden"),d)}
   else if(t==="love"){love(d);loveSnd(d)}
+  else if(t==="wa")waEvent(d);
   else if(t==="night"){moveNite(mx,my);$("nite").classList.remove("hidden");setTimeout(()=>$("nite").classList.add("hidden"),d)}
   else if(t==="thunder"){const n=Math.min(3+Math.floor(Math.random()*3),Math.floor((d-600)/800)+1);
     for(let i=0;i<n;i++){const a=300+(n>1?i*(d-900)/(n-1):0)+(i&&i<n-1?(Math.random()-.5)*200:0);
@@ -334,14 +357,14 @@ function rainSnd(d){if(!opt.sfx||playC("rain",d))return;try{const c=AC(),t=c.cur
   h.type="highpass";h.frequency.value=900;l.type="lowpass";l.frequency.value=7500;
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.6,t+.5);g.gain.setValueAtTime(.6,t+e-.6);g.gain.linearRampToValueAtTime(.0001,t+e);
   n.connect(h);h.connect(l);l.connect(g);g.connect(sfxOut(c));n.start(t)}catch(x){}}
-s.on("start",({seed,n,mode:m,ms,events})=>{mode=m||1;miss=0;perfect=false;cbm={};evs=events||[];$("combo").classList.toggle("hidden",room.gmode!=="combo");
+s.on("start",({seed,n,mode:m,ms,events})=>{mode=m||1;miss=0;perfect=false;evs=events||[];
   board=Game.makeBoard(seed,n);endAt=Date.now()+ms;sc={};render();renderScores();go("game");sched();
   clearInterval(tick);tick=setInterval(()=>{{const l=Math.max(0,Math.ceil((endAt-Date.now())/1000));$("time").textContent="Time: "+l+(l===0?" · 다른 플레이어 대기 중":"")}},250);
 });
-s.on("scores",a=>{a.forEach(x=>{sc[x.id]=x.score;cbm[x.id]={c:x.combo||0,m:x.max||0};if(x.id===s.id&&x.score>=200&&!perfect){perfect=true;cheer()}});if(view==="game")renderScores()});
+s.on("scores",a=>{a.forEach(x=>{sc[x.id]=x.score;if(x.id===s.id&&x.score>=200&&!perfect){perfect=true;cheer()}});if(view==="game")renderScores()});
 s.on("end",rank=>{
   clearInterval(tick);endAt=0;stopFx();
-  $("rank").innerHTML=rank.map((p,i)=>`<div class="pl${p.id===s.id?" me":""}"><span>${i+1}위 ${esc(p.nick)}</span><span>${room.gmode==="combo"?`🔥 ${p.combo}콤보 · `:""}${p.score}점</span></div>`).join("");
+  $("rank").innerHTML=rank.map((p,i)=>`<div class="pl${p.id===s.id?" me":""}"><span>${i+1}위 ${esc(p.nick)}</span><span>${p.score}점</span></div>`).join("");
   go("result");
 });
 </script>
