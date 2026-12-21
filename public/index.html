@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-
 #flash{position:fixed;inset:0;z-index:27;pointer-events:none;background:#fff;animation:fl .5s ease-out forwards}
 @keyframes fin{from{opacity:0}to{opacity:1}}@keyframes fl{0%{opacity:var(--a,.7)}100%{opacity:0}}
 .quake{animation:qk .09s linear infinite}@keyframes qk{0%{transform:translateX(-5px)}50%{transform:translateX(5px)}100%{transform:translateX(-5px)}}
-#fx,#fog,#fog *,.fogb,#nite,#flash,#glass,#runners,#runners *,#love,#love *,#wa,#wa *{pointer-events:none!important} /* 방해 효과가 클릭을 가로채지 않도록 */
+#fx,#fog,#fog *,.fogb,#nite,#flash,#glass,#runners,#runners *,#love,#love *,#wa,#wa *,#hero,#hero *{pointer-events:none!important} /* 방해 효과가 클릭을 가로채지 않도록 */
 .ver{font-size:12px;font-weight:400;color:var(--mu);margin-left:2px;vertical-align:middle}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
 h1{text-align:center;margin:8px 0 12px}
@@ -49,7 +49,7 @@ button{cursor:pointer}button.p{background:var(--ac);border-color:var(--ac);color
 <div id="testbadge" class="hidden" style="text-align:center;margin-bottom:8px"><span style="background:#7a1f1f;color:#fff;border-radius:999px;padding:3px 12px;font-size:12px">🧪 테스트 모드 · 게임 중 F9 = 200점</span></div>
 
 <div id="v-lobby">
-  <h1>컬러 타일 멀티 <small class="ver">v40</small></h1>
+  <h1>컬러 타일 멀티 <small class="ver">v44</small></h1>
   <div class="card">
       <div class="row"><button class="p" id="create">방 생성</button><button id="quick">빠른 입장 (랜덤 매칭)</button></div>
     <div class="row"><input type="text" id="code" maxlength="4" placeholder="방 코드" style="width:110px;text-transform:uppercase"><button class="p" id="join">방 접속</button></div>
@@ -100,6 +100,7 @@ button{cursor:pointer}button.p{background:var(--ac);border-color:var(--ac);color
 <canvas id="glass" class="hidden" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25;transition:opacity .5s"></canvas><div id="runners" class="hidden" style="position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:24"></div>
 <div id="love" class="hidden" style="position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:24"></div>
 <div id="wa" class="hidden" style="position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:24"></div>
+<div id="hero" class="hidden" style="position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:24;transition:opacity .3s"></div>
 <div id="cd" class="cdov hidden"><span id="cdn">3</span></div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/game.js"></script>
@@ -218,7 +219,7 @@ const moveNite=(x,y)=>{mx=x;my=y;const n=$("nite");n.style.setProperty("--mx",x+
 addEventListener("mousemove",e=>moveNite(e.clientX,e.clientY));
 addEventListener("touchstart",e=>moveNite(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
 addEventListener("touchmove",e=>moveNite(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
-function stopFx(){waStop();evT.forEach(clearTimeout);evT=[];cancelAnimationFrame(fxRaf);fctx.clearRect(0,0,fxc.width,fxc.height);$("fog").innerHTML="";$("runners").innerHTML="";$("love").innerHTML="";cancelAnimationFrame(runRaf);["fx","fog","nite","flash","glass","runners","love"].forEach(i=>$(i).classList.add("hidden"));$("fog").innerHTML="";$("board").classList.remove("quake")}
+function stopFx(){waStop();heroStop();evT.forEach(clearTimeout);evT=[];cancelAnimationFrame(fxRaf);fctx.clearRect(0,0,fxc.width,fxc.height);$("fog").innerHTML="";$("runners").innerHTML="";$("love").innerHTML="";cancelAnimationFrame(runRaf);["fx","fog","nite","flash","glass","runners","love"].forEach(i=>$(i).classList.add("hidden"));$("fog").innerHTML="";$("board").classList.remove("quake")}
 function sched(){evT.forEach(clearTimeout);evT=evs.map(e=>setTimeout(()=>runEvent(e.t,e.d),e.at))}
 function precip(kind,d){fxc.width=innerWidth;fxc.height=innerHeight;fxc.classList.remove("hidden");
   const snow=kind==="snow",P=[];for(let i=0;i<(snow?650:320);i++)P.push({x:Math.random()*fxc.width,y:Math.random()*fxc.height,r:snow?1.2+Math.random()*3.3:1+Math.random()*3,v:snow?10+Math.random()*13:20+Math.random()*10,w:snow?7+Math.random()*10:4});
@@ -265,7 +266,7 @@ function shotSnd(){if(!opt.sfx||playC("shot"))return;try{const c=AC(),t=c.curren
 // ---------- 사용자 지정 효과음 (public/sfx_이름.mp3 또는 .wav 가 있으면 합성음 대신 사용) ----------
 const CS={};
 async function loadSounds(){if(loadSounds.done)return;loadSounds.done=true;const c=AC();
-  for(const n of["shot","thunder","quake","wind","rain","boo","cheer","countdown","love","wa"])for(const ext of["mp3","wav"]){
+  for(const n of["shot","thunder","quake","wind","rain","boo","cheer","countdown","love","wa","hero1","hero2"])for(const ext of["mp3","wav"]){
     try{const r=await fetch(`/sfx_${n}.${ext}`);if(!r.ok)continue;CS[n]=await c.decodeAudioData(await r.arrayBuffer());break}catch(e){}}}
 addEventListener("pointerdown",loadSounds,{once:true});
 const hasC=n=>!!CS[n];
@@ -316,6 +317,41 @@ function waEvent(d){waStop();loopSnd(d);
     if(e>=s0){const u=(e-s0)/(d-s0);scrollTo(0,max*(.5-.5*Math.cos(2*Math.PI*CYC*u)))}
     waLock.raf=requestAnimationFrame(step)};
   waLock={raf:0,b,sp};waLock.raf=requestAnimationFrame(step)}
+// ---------- 아이언맨 이벤트: 사진1이 아래에서 올라와 판 중앙에 멈춤(1초) → 브금1 재생 → 브금1이 끝나면 사진2로 바뀌며 화면을 빠르게 돌아다님 + 브금2 즉시 재생 ----------
+// 파일: public/hero1.png(사진1), hero2.png(사진2), sfx_hero1.mp3(브금1), sfx_hero2.mp3(브금2) (.wav도 가능). 없으면 기본 그림/삑 소리로 대체
+// 이벤트 길이 = 1초 + 브금1 + 브금2. 다음 이벤트(30초 간격)와 겹치지 않도록 브금 합계가 27초를 넘으면 뒤쪽이 잘림
+const HERO2_FB="data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polygon points="32,4 40,24 62,24 44,38 50,60 32,46 14,60 20,38 2,24 24,24" fill="#ffca28" stroke="#333" stroke-width="3"/></svg>');
+let heroLock=null;
+function heroStop(){if(!heroLock)return;cancelAnimationFrame(heroLock.raf);heroLock.tm.forEach(clearTimeout);heroLock.src.forEach(x=>{try{x.stop()}catch(e){}});$("hero").innerHTML="";$("hero").classList.add("hidden");$("hero").style.opacity=1;heroLock=null}
+function bgmSynth(c,at,len,fast,keep){const o=sfxOut(c),st=fast?.12:.3,nt=fast?[392,494,587,784]:[262,330,392,330];
+  for(let i=0;i*st<len;i++){const os=c.createOscillator(),k=c.createGain(),tt=at+i*st;os.type="square";os.frequency.value=nt[i%nt.length];k.gain.setValueAtTime(.1,tt);k.gain.exponentialRampToValueAtTime(.001,tt+st*.9);os.connect(k);k.connect(o);os.start(tt);os.stop(Math.min(tt+st,at+len));keep.push(os)}}
+function heroEvent(){heroStop();
+  const box=$("hero"),b=$("board").getBoundingClientRect(),W=innerWidth,H=innerHeight,z=Math.min(b.width,b.height)*.6,cx=b.left+b.width/2-z/2,cy=b.top+b.height/2-z/2;
+  const L1=Math.min(CS.hero1?CS.hero1.duration:3,20),L2=Math.max(.5,Math.min(CS.hero2?CS.hero2.duration:3,27-L1));
+  heroLock={raf:0,tm:[],src:[]};box.innerHTML="";box.style.opacity=1;box.classList.remove("hidden");
+  const img=(src,fb)=>{const im=new Image();im.onerror=()=>{im.onerror=null;im.src=fb};im.src=src;return im};
+  const im=img("/hero1.png",RUNNER_FALLBACK),im2=img("/hero2.png",HERO2_FB);
+  im.style.cssText=`position:absolute;left:0;top:0;width:${z}px;height:auto;image-rendering:pixelated;will-change:transform`;box.appendChild(im);
+  const rise=im.animate([{transform:`translate(${cx}px,${H+20}px)`},{transform:`translate(${cx}px,${cy}px)`}],{duration:1000,easing:"ease-out",fill:"forwards"});
+  if(opt.sfx){try{const c=AC(),t0=c.currentTime+1;
+    const play=(buf,at,len)=>{const s=c.createBufferSource();s.buffer=buf;s.connect(c.destination);s.start(at);s.stop(at+len);heroLock.src.push(s)};
+    CS.hero1?play(CS.hero1,t0,L1):bgmSynth(c,t0,L1,false,heroLock.src);
+    CS.hero2?play(CS.hero2,t0+L1,L2):bgmSynth(c,t0+L1,L2,true,heroLock.src)}catch(e){}}
+  // 브금1이 끝나는 순간: 사진2로 교체 + 화면을 빠르게 돌아다님
+  heroLock.tm.push(setTimeout(()=>{rise.cancel();im.src=im2.src;im.style.transform=`translate(${cx}px,${cy}px)`;
+    /* 사진2: 화면 전체에서 멀리 떨어진 무작위 지점을 차례로 향해 빠르게 휙휙 가로지름 (속도 px/초) */
+    let x=cx,y=cy,vx=0,vy=0,last=performance.now(),tx=0,ty=0,spd=0;
+    const pick=()=>{let k=0;do{tx=Math.random()*(W-z);ty=Math.random()*(H-z);k++}while(Math.hypot(tx-x,ty-y)<Math.min(W,H)*.5&&k<20);spd=2200+Math.random()*1000};
+    pick();
+    const step=t=>{const dt=Math.min(.05,(t-last)/1e3);last=t;
+      const dx=tx-x,dy=ty-y,dist=Math.hypot(dx,dy)||1;if(dist<90)pick();
+      const k=Math.min(1,dt*7);vx+=(dx/dist*spd-vx)*k;vy+=(dy/dist*spd-vy)*k;
+      x=Math.max(0,Math.min(W-z,x+vx*dt));y=Math.max(0,Math.min(H-z,y+vy*dt));
+      im.style.transform=`translate(${x}px,${y}px)`;heroLock.raf=requestAnimationFrame(step)};
+    heroLock.raf=requestAnimationFrame(step)},1000+L1*1000));
+  // 브금2가 끝나면 사라짐
+  heroLock.tm.push(setTimeout(()=>{box.style.opacity=0},1000+(L1+L2)*1000-300));
+  heroLock.tm.push(setTimeout(heroStop,1000+(L1+L2)*1000))}
 function runEvent(t,d){
   if(t==="snow"){precip("snow",d);wind(d)}
   else if(t==="rain"){precip("rain",d);rainSnd(d)}
@@ -334,6 +370,7 @@ function runEvent(t,d){
     setTimeout(()=>{g.style.opacity=0},d-500);setTimeout(()=>g.classList.add("hidden"),d)}
   else if(t==="love"){love(d);loveSnd(d)}
   else if(t==="wa")waEvent(d);
+  else if(t==="hero")heroEvent();
   else if(t==="night"){moveNite(mx,my);$("nite").classList.remove("hidden");setTimeout(()=>$("nite").classList.add("hidden"),d)}
   else if(t==="thunder"){const n=Math.min(3+Math.floor(Math.random()*3),Math.floor((d-600)/800)+1);
     for(let i=0;i<n;i++){const a=300+(n>1?i*(d-900)/(n-1):0)+(i&&i<n-1?(Math.random()-.5)*200:0);
